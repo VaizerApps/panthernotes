@@ -1,0 +1,30 @@
+name: Publish PantherNotes Android 0.4.2
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/release-assets/PantherNotes-0.4.2-Android.apk'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify and publish signed APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          APK=.github/release-assets/PantherNotes-0.4.2-Android.apk
+          echo "b1d5d92a8d647acc96c1f5c12cc0bc1967e29d9174b51424da75b9d0acde184e  $APK" | sha256sum -c -
+          if gh release view v0.4.2 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release v0.4.2 already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          (cd .github/release-assets && sha256sum PantherNotes-0.4.2-Android.apk > "$RUNNER_TEMP/SHA256SUMS.txt")
+          gh release create v0.4.2 "$APK" "$RUNNER_TEMP/SHA256SUMS.txt" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "PantherNotes Android 0.4.2" \
+            --notes "Android kiadás állandó aláírással. Kézi világos/sötét mód, címkék, szűrők, archiválás, listák és állítható lebegő cetlik. Javított Drive-előzménykezelés. A Linux AppImage a v0.2.2 kiadásban érhető el."
